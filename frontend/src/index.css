@@ -1,0 +1,23 @@
+@import "tailwindcss";
+
+@theme {
+  --color-muhammadiyah-700: #047857;
+  --color-muhammadiyah-800: #065f46;
+  --color-muhammadiyah-900: #064e3b;
+  --color-emas-500: #d97706;
+  --color-emas-600: #b45309;
+}
+
+body {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  background-color: #f8fafc;
+  color: #1e293b;
+}
+
+body {
+  font-family: 'Inter', sans-serif;
+}
+
+h1, h2, h3, .font-heading {
+  font-family: 'Montserrat', sans-serif;
+}
