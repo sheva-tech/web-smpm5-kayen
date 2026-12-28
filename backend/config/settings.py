@@ -22,14 +22,21 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-i5j0h7vw!qaq3mro5^li678t$h)2e11*2o%a1dawq_$)e*lx)q'
+SECRET_KEY = os.environ.get(
+    "SECRET_KEY",
+    "django-insecure-i5j0h7vw!qaq3mro5^li678t$h)2e11*2o%a1dawq_$)e*lx)q"
+)
 
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = os.environ.get("DEBUG", "False").lower() == "true"
 
-ALLOWED_HOSTS = os.environ.get("ALLOWED_HOSTS", "localhost,127.0.0.1,0.0.0.0,backend").split(",")
-
+ALLOWED_HOSTS = [
+    h.strip()
+    for h in os.environ.get(
+        "ALLOWED_HOSTS",
+        "localhost,127.0.0.1,0.0.0.0,backend"
+    ).split(",")
+    if h.strip()
+]
 
 # Application definition
 
@@ -151,6 +158,15 @@ CORS_ALLOWED_ORIGINS = [
     for o in os.environ.get(
         "CORS_ALLOWED_ORIGINS",
         "http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000"
+    ).split(",")
+    if o.strip()
+] 
+
+CSRF_TRUSTED_ORIGINS = [
+    o.strip()
+    for o in os.environ.get(
+        "CSRF_TRUSTED_ORIGINS",
+        "https://web-smpm5-kayen-production.up.railway.app,https://web-smpm5-kayen.vercel.app"
     ).split(",")
     if o.strip()
 ] 
