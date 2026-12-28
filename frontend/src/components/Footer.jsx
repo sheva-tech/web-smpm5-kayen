@@ -137,8 +137,15 @@ export default function Footer({ profil, tautan = [] }) {
       </div>
 
       <div className="border-t border-slate-800 py-4 text-center text-xs text-slate-500">
-        © {new Date().getFullYear()} {profil?.nama || 'SMP Muhammadiyah 5 Kayen'}. Seluruh Hak Cipta Dilindungi.
-      </div>
+  <p>
+    © {new Date().getFullYear()} {profil?.nama || 'SMP Muhammadiyah 5 Kayen'}. Seluruh Hak Cipta Dilindungi.
+  </p>
+  <p className="mt-1 opacity-80">
+    Website ini dibuat untuk tugas kuliah Pemrograman Web berbasis Framework, bukan website resmi SMP Muhammadiyah 5 Kayen.
+  </p>
+</div>
+
+
     </footer>
   );
 } 

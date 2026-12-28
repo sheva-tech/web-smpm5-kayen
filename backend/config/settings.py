@@ -33,7 +33,7 @@ ALLOWED_HOSTS = [
     h.strip()
     for h in os.environ.get(
         "ALLOWED_HOSTS",
-        "localhost,127.0.0.1,0.0.0.0,backend"
+        "localhost,127.0.0.1,0.0.0.0,backend,web-smpm5-kayen-production.up.railway.app,api.smpmuh5kayen.my.id,smpmuh5kayen.my.id,www.smpmuh5kayen.my.id"
     ).split(",")
     if h.strip()
 ]
@@ -175,10 +175,11 @@ CSRF_TRUSTED_ORIGINS = [
     o.strip()
     for o in os.environ.get(
         "CSRF_TRUSTED_ORIGINS",
-        "https://web-smpm5-kayen-production.up.railway.app,https://web-smpm5-kayen.vercel.app"
+        "https://web-smpm5-kayen-production.up.railway.app,https://web-smpm5-kayen.vercel.app,https://api.smpmuh5kayen.my.id,https://smpmuh5kayen.my.id,https://www.smpmuh5kayen.my.id"
     ).split(",")
     if o.strip()
-] 
+]
+
 
 # Pengaturan Django REST Framework
 REST_FRAMEWORK = {
