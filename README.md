@@ -1,54 +1,78 @@
-# Website Profil & Manajemen SMP Muhammadiyah 5 Kayen
+# Website Profil SMP Muhammadiyah 5 Kayen
 
-Aplikasi web sekolah berbasis **Django REST Framework** (backend), **React** (frontend), dan **PostgreSQL 17** yang dijalankan menggunakan **Docker Compose**.
+Website profil sekolah dan sistem manajemen konten (CMS) untuk **SMP Muhammadiyah 5 Kayen** menggunakan arsitektur terpisah (React + Django REST Framework + PostgreSQL).
 
-## Menjalankan Proyek dengan Docker Compose
+## Identitas Mahasiswa
+| Nama | NIM |
+| :--- | :--- |
+| Sheva Rosa Mardiyah Sriyanto Putri | L200240196 |
 
-1. Salin file environment contoh (opsional untuk konfigurasi lokal):
-   ```powershell
-   copy backend\.env.example backend\.env
-   copy frontend\.env.example frontend\.env
-   ```
+*(Proyek dikerjakan secara individu.)*
 
-2. Build dan jalankan seluruh layanan (`db`, `api`, `web`):
-   ```powershell
-   docker compose up --build -d
-   ```
+## Informasi PRM/AUM & Sumber Data
+- **Nama:** SMP Muhammadiyah 5 Kayen
+- **Jenis:** AUM Pendidikan
+- **Wilayah:** Kecamatan Kayen, Kabupaten Pati, Jawa Tengah
+- **Organisasi Induk:** Pimpinan Cabang Muhammadiyah (PCM) Kayen / PDM Pati
 
-3. Cek status container (pastikan `db` berstatus `healthy`):
-   ```powershell
-   docker compose ps
-   ```
+### Tabel Sumber Data
+| Jenis Data | Sumber Data | Keterangan / Pengurus Pemberi Izin |
+| :--- | :--- | :--- |
+| Profil Sekolah, Visi, Misi, & Informasi Akademik | Informasi publik Google & data langsung dari sekolah | Diberikan langsung oleh **Bapak Arif Khoirul Jihad, S.Pd.** selaku Waka Kurikulum SMP Muhammadiyah 5 Kayen |
+| Berita, Program & Ekskul, serta Dokumentasi | Media sosial resmi sekolah (Facebook dan YouTube) | Dokumentasi resmi kegiatan SMP Muhammadiyah 5 Kayen |
 
-4. Isi data awal (jika database masih kosong):
-   ```powershell
-   docker compose exec api uv run python manage.py seed_data
-   ```
-   Atau *restore* dari file backup:
-   ```powershell
-   Get-Content backup_smpm5.sql | docker exec -i smpm5_db psql -U smpm5_user -d smpm5_db
-   ```
+## Kode yang Dipakai Ulang (dari Tugas 1)
+Tidak ada — seluruh kode frontend dan backend pada proyek ini dibuat baru dari nol.
 
-5. Buat akun superuser (jika belum ada):
-   ```powershell
-   docker compose exec api uv run python manage.py createsuperuser
-   ```
-
-## Alamat Penting
-- **Frontend (Publik):** `http://localhost:3000`
-- **Panel Kelola Pengurus (React):** `http://localhost:3000/panel-smpm5/dasbor`
-- **API Root (DRF):** `http://localhost:8000/api/`
-- **Dokumentasi API (Swagger UI):** `http://localhost:8000/api/docs/`
-- **OpenAPI Schema:** `http://localhost:8000/api/schema/`
-- **Django Admin:** `http://localhost:8000/admin/`
-
-## Menjalankan Unit Test
-```powershell
-docker compose exec api uv run python manage.py test
+## Diagram Arsitektur
+```text
+Browser
+  │
+  ├──► Frontend (React + Vite)
+  │     Platform : Vercel
+  │     Domain   : [https://smpmuh5kayen.my.id](https://smpmuh5kayen.my.id)
+  │
+  └──► Backend API (Django REST Framework)
+        Platform : Railway
+        Domain   : [https://api.smpmuh5kayen.my.id](https://api.smpmuh5kayen.my.id)
+        │
+        ├──► Database (PostgreSQL) — Platform: Neon (aws.neon.tech)
+        └──► Media Storage — Local /media/ served via Django
 ```
+## Cara Menjalankan di Laptop (Lokal)
 
-## Catatan Keamanan Penyimpanan Token
-- **Mekanisme:** Autentikasi dasbor pengurus menggunakan **DRF Token Authentication** yang diperoleh dari endpoint `/api/auth/login/` atau `/api/auth/token/` dan dikirimkan pada header `Authorization: Token <token>`.
-- **Penyimpanan:** Token disimpan di sisi klien (`localStorage` / `sessionStorage`) selama sesi login aktif.
-- **Risiko:** Penyimpanan token di `localStorage` memiliki risiko pencurian token apabila terjadi celah **XSS (Cross-Site Scripting)**. Untuk lingkungan produksi berskala besar, direkomendasikan menggunakan *cookie* dengan atribut `HttpOnly`, `Secure`, dan `SameSite`.
-- **Saat Logout / Token Tidak Valid:** Ketika pengguna menekan **Keluar**, frontend memanggil `/api/auth/logout/` untuk menghapus token di database server sekaligus menghapus token dari penyimpanan browser. Jika token sudah dihapus/tidak valid dan API mengembalikan status `401 Unauthorized`, pengguna diarahkan kembali ke halaman login.
+### Backend (dengan `uv`)
+```bash
+cd backend
+uv sync
+uv run python manage.py migrate
+uv run python manage.py runserver
+```
+### Frontend (dengan npm)
+```bash
+cd frontend
+npm install
+npm run dev
+```
+### Menggunakan Docker
+```bash
+docker compose up --build
+```
+### URL Produksi & Platform
+| Layanan | URL Produksi | Platform | Alasan Pemilihan |
+| :--- | :--- | :--- | :--- |
+| **Frontend (FE)** | https://smpmuh5kayen.my.id | Vercel | Deploy otomatis dari GitHub, dukungan custom domain & SSL gratis, cocok untuk React/Vite (SPA). |
+| **Backend (API)** | https://api.smpmuh5kayen.my.id | Railway | Mudah dikonfigurasi untuk Django, mendukung custom domain, SSL otomatis, dan environment variables. |
+| **Swagger UI** | https://api.smpmuh5kayen.my.id/api/docs/ | Railway | Dokumentasi API interaktif bawaan `drf-spectacular`. |
+| **Database** | Managed PostgreSQL | Neon | Database PostgreSQL serverless yang terpisah dari container backend sehingga data tetap persisten saat redeploy. |
+
+## Informasi Domain & Record DNS
+- **Domain:** `smpmuh5kayen.my.id`
+- **Record DNS:**
+
+| Type | Name / Host | Value / Target | TTL | Keterangan |
+| :--- | :--- | :--- | :--- | :--- |
+| `A` | `smpmuh5kayen.my.id` | `216.198.79.1` | `3600` | Mengarahkan domain utama ke Vercel (FE) |
+| `CNAME` | `www.smpmuh5kayen.my.id` | `9d3e1ac0f2b7294a.vercel-dns-017.com.` | `3600` | Mengarahkan subdomain `www` ke Vercel (FE) |
+| `CNAME` | `api.smpmuh5kayen.my.id` | `kx4ir89x.up.railway.app.` | `3600` | Mengarahkan subdomain API ke Railway (BE) |
+| `TXT` | `_railway-verify.api.smpmuh5kayen.my.id` | `"railway-verify=4db8f657b200a960498ea14332cfc98ae57fd98828624510252ca99a7df0a875"` | `3600` | Verifikasi kepemilikan domain di Railway |
