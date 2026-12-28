@@ -7,6 +7,8 @@ from .views import (
     BeritaViewSet,
     CustomAuthToken,
     GaleriViewSet,
+    KelolaBeritaViewSet,
+    KelolaPesanViewSet,
     LayananViewSet,
     PengurusViewSet,
     PesanMasukViewSet,
@@ -26,9 +28,14 @@ router.register("tautan", TautanTerkaitViewSet, basename="tautan")
 router.register(r"berita-gambar", BeritaGambarViewSet, basename="berita-gambar")
 router.register(r"galeri", GaleriViewSet, basename="galeri")
 
+# Endpoint khusus kelola (staf)
+router.register(r"kelola/berita", KelolaBeritaViewSet, basename="kelola-berita")
+router.register(r"kelola/pesan", KelolaPesanViewSet, basename="kelola-pesan")
+
 
 urlpatterns = [
     path("", include(router.urls)),
     path("auth/login/", CustomAuthToken.as_view(), name="api-login"),
+    path("auth/token/", CustomAuthToken.as_view(), name="api-token"),
     path("auth/logout/", logout_view, name="api-logout"),
 ]

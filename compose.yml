@@ -1,0 +1,49 @@
+services:
+  db:
+    image: postgres:17
+    container_name: smpm5_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: smpm5_db
+      POSTGRES_USER: smpm5_user
+      POSTGRES_PASSWORD: smpm5_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres17_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U smpm5_user -d smpm5_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build: ./backend
+    container_name: smpm5_api
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend:/app
+      - ./backend/media:/app/media
+    environment:
+      - DEBUG=True
+      - DATABASE_URL=postgres://smpm5_user:smpm5_password@db:5432/smpm5_db
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build: ./frontend
+    container_name: smpm5_web
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    depends_on:
+      - api
+
+volumes:
+  postgres17_data:

@@ -1,5 +1,5 @@
 from drf_spectacular.utils import extend_schema
-from rest_framework import permissions, status, viewsets
+from rest_framework import mixins, permissions, status, viewsets
 from rest_framework.authtoken.models import Token
 from rest_framework.authtoken.views import ObtainAuthToken
 from rest_framework.decorators import api_view, permission_classes
@@ -46,7 +46,7 @@ class PesanMasukPermission(permissions.BasePermission):
     def has_permission(self, request, view):
         if request.method == "POST":
             return True
-        return bool(request.user and request.user.is_authenticated)
+        return bool(request.user and request.user.is_authenticated and request.user.is_staff)
 
 
 class ProfilViewSet(viewsets.ModelViewSet):
@@ -73,9 +73,31 @@ class BeritaViewSet(viewsets.ModelViewSet):
     search_fields = ["judul", "ringkasan", "isi"]
 
     def get_queryset(self):
-        if self.request.user and self.request.user.is_authenticated:
+        if self.request.user and self.request.user.is_authenticated and self.request.user.is_staff:
             return Berita.objects.all()
         return Berita.objects.terbit()
+
+
+# --- KHUSUS KELOLA (STAF) ---
+class KelolaBeritaViewSet(viewsets.ModelViewSet):
+    """CRUD lengkap berita termasuk draf, khusus staf."""
+    queryset = Berita.objects.all().order_by("-tanggal_terbit")
+    serializer_class = BeritaSerializer
+    lookup_field = "slug"
+    permission_classes = [permissions.IsAdminUser]
+
+
+class KelolaPesanViewSet(
+    mixins.ListModelMixin,
+    mixins.RetrieveModelMixin,
+    mixins.UpdateModelMixin,
+    mixins.DestroyModelMixin,
+    viewsets.GenericViewSet,
+):
+    """Daftar pesan masuk & tandai sudah dibaca (tidak bisa POST dari sini)."""
+    queryset = PesanMasuk.objects.all().order_by("-id")
+    serializer_class = PesanMasukSerializer
+    permission_classes = [permissions.IsAdminUser]
 
 
 class BeritaGambarViewSet(viewsets.ModelViewSet):

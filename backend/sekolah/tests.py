@@ -1,18 +1,26 @@
 from datetime import timedelta
 from django.contrib.auth.models import User
-from django.urls import reverse
 from django.utils import timezone
 from rest_framework import status
 from rest_framework.authtoken.models import Token
 from rest_framework.test import APITestCase
 
-from .models import Berita, Layanan, Pengurus, PesanMasuk, Profil
+from .models import Agenda, Berita, Layanan, Pengurus, PesanMasuk, Profil, TautanTerkait
 
 
 class SekolahAPITests(APITestCase):
     def setUp(self):
-        self.user = User.objects.create_user(username="admin_test", password="password123", is_staff=True)
-        self.token = Token.objects.create(user=self.user)
+        # User staf (admin)
+        self.staff_user = User.objects.create_user(
+            username="admin_test", password="password123", is_staff=True
+        )
+        self.staff_token = Token.objects.create(user=self.staff_user)
+
+        # User non-staf (biasa)
+        self.normal_user = User.objects.create_user(
+            username="siswa_test", password="password123", is_staff=False
+        )
+        self.normal_token = Token.objects.create(user=self.normal_user)
 
         self.profil = Profil.objects.create(
             nama="SMP Muhammadiyah 5 Kayen",
@@ -49,6 +57,19 @@ class SekolahAPITests(APITestCase):
             urutan=1,
         )
 
+        self.agenda = Agenda.objects.create(
+            nama_kegiatan="Rapat Wali Murid",
+            waktu_mulai=timezone.now() + timedelta(days=7),
+            tempat="Aula Sekolah",
+            keterangan="Pembahasan semester genap",
+        )
+
+        self.tautan = TautanTerkait.objects.create(
+            nama="PP Muhammadiyah",
+            url="https://muhammadiyah.or.id",
+            urutan=1,
+        )
+
         now = timezone.now()
         self.berita_terbit = Berita.objects.create(
             judul="Berita Terbit Sekolah",
@@ -64,45 +85,85 @@ class SekolahAPITests(APITestCase):
             tanggal_terbit=now,
             status=Berita.STATUS_DRAF,
         )
+        self.berita_masa_depan = Berita.objects.create(
+            judul="Berita Masa Depan",
+            ringkasan="Ringkasan masa depan",
+            isi="Isi berita masa depan",
+            tanggal_terbit=now + timedelta(days=5),
+            status=Berita.STATUS_TERBIT,
+        )
 
-    def test_publik_bisa_akses_profil_dan_misi_list(self):
-        response = self.client.get("/api/profil/")
-        self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(response.data), 1)
-        self.assertEqual(response.data[0]["misi_list"], ["Misi pertama", "Misi kedua"])
+    # 1. Semua endpoint publik merespons 200
+    def test_semua_endpoint_publik_200(self):
+        endpoints = [
+            "/api/profil/",
+            "/api/pengurus/",
+            "/api/layanan/",
+            "/api/berita/",
+            "/api/agenda/",
+            "/api/tautan/",
+        ]
+        for url in endpoints:
+            res = self.client.get(url)
+            self.assertEqual(res.status_code, status.HTTP_200_OK, f"Gagal di {url}")
 
-    def test_publik_hanya_melihat_berita_terbit(self):
-        response = self.client.get("/api/berita/")
-        self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(response.data["count"], 1)
-        self.assertEqual(response.data["results"][0]["judul"], "Berita Terbit Sekolah")
+    # 2. Berita draf / masa depan tidak muncul di list dan detailnya 404
+    def test_berita_draf_dan_masa_depan_disembunyikan(self):
+        res_list = self.client.get("/api/berita/")
+        self.assertEqual(res_list.status_code, status.HTTP_200_OK)
+        self.assertEqual(res_list.data["count"], 1)
+        self.assertEqual(res_list.data["results"][0]["judul"], "Berita Terbit Sekolah")
 
-    def test_publik_bisa_kirim_pesan_tapi_tidak_bisa_lihat_daftar_pesan(self):
+        res_draf = self.client.get(f"/api/berita/{self.berita_draf.slug}/")
+        self.assertEqual(res_draf.status_code, status.HTTP_404_NOT_FOUND)
+
+        res_future = self.client.get(f"/api/berita/{self.berita_masa_depan.slug}/")
+        self.assertEqual(res_future.status_code, status.HTTP_404_NOT_FOUND)
+
+    # 3. POST /api/pesan/ valid -> 201 dan tersimpan
+    def test_post_pesan_valid_201(self):
         payload = {
             "nama": "Wali Murid",
             "email": "wali@example.com",
             "subjek": "Tanya PPDB",
-            "pesan": "Kapan pendaftaran dibuka?",
+            "pesan": "Assalamualaikum, kapan pendaftaran siswa baru dibuka?",
         }
-        res_post = self.client.post("/api/pesan/", payload, format="json")
-        self.assertEqual(res_post.status_code, status.HTTP_201_CREATED)
+        res = self.client.post("/api/pesan/", payload, format="json")
+        self.assertEqual(res.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(PesanMasuk.objects.count(), 1)
 
-        res_get = self.client.get("/api/pesan/")
-        self.assertEqual(res_get.status_code, status.HTTP_401_UNAUTHORIZED)
+    # 4. POST /api/pesan/ tidak valid -> 400
+    def test_post_pesan_tidak_valid_400(self):
+        payload = {
+            "nama": "",
+            "email": "bukan-email",
+            "subjek": "",
+            "pesan": "pendek",
+        }
+        res = self.client.post("/api/pesan/", payload, format="json")
+        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
 
-    def test_admin_login_bisa_lihat_draf_dan_pesan_masuk(self):
-        PesanMasuk.objects.create(
-            nama="Pengirim",
-            email="pengirim@example.com",
-            subjek="Halo",
-            pesan="Isi pesan",
-        )
-        self.client.credentials(HTTP_AUTHORIZATION=f"Token {self.token.key}")
+    # 5. /api/kelola/berita/ tanpa token -> 401
+    def test_kelola_berita_tanpa_token_401(self):
+        res = self.client.get("/api/kelola/berita/")
+        self.assertEqual(res.status_code, status.HTTP_401_UNAUTHORIZED)
 
-        res_berita = self.client.get("/api/berita/")
-        self.assertEqual(res_berita.status_code, status.HTTP_200_OK)
-        self.assertEqual(res_berita.data["count"], 2)
+    # 6. Staf dengan token bisa buat berita -> 201, non-staf -> 403
+    def test_staf_buat_berita_201_dan_non_staf_403(self):
+        payload = {
+            "judul": "Berita Baru dari Staf",
+            "ringkasan": "Ringkasan berita baru",
+            "isi": "Isi lengkap berita baru dari pengujian otomatis.",
+            "tanggal_terbit": timezone.now().isoformat(),
+            "status": Berita.STATUS_TERBIT,
+        }
 
-        res_pesan = self.client.get("/api/pesan/")
-        self.assertEqual(res_pesan.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(res_pesan.data), 1)
+        # Non-staf -> 403
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {self.normal_token.key}")
+        res_non_staff = self.client.post("/api/kelola/berita/", payload, format="json")
+        self.assertEqual(res_non_staff.status_code, status.HTTP_403_FORBIDDEN)
+
+        # Staf -> 201
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {self.staff_token.key}")
+        res_staff = self.client.post("/api/kelola/berita/", payload, format="json")
+        self.assertEqual(res_staff.status_code, status.HTTP_201_CREATED)
